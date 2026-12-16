@@ -38,7 +38,7 @@ final class AnimalView: NSView {
         guard window != nil else { return }
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
-        setAccessibilityLabel("Cat Timer")
+        setAccessibilityLabel("Animal Timer")
         setAccessibilityHelp("Click for the timer. Drag to either side to tuck away.")
         let timer = Timer(timeInterval: 0.125, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.animate() }

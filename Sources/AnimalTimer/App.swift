@@ -6,7 +6,7 @@ import TimerCore
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let model = TimerModel()
     private let animalView = AnimalView(frame: CGRect(origin: .zero, size: Placement.animalSize))
-    private let widget = FloatingPanel(size: Placement.animalSize, title: "Cat Timer")
+    private let widget = FloatingPanel(size: Placement.animalSize, title: "Animal Timer")
     private let panel = TimerPanel(size: Placement.panelSize, title: "Timer")
     private var placement = Placement(center: .zero)
     private var walk: FinishWalk?
@@ -183,7 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 @main
-struct CatTimerApp {
+struct AnimalTimerApp {
     @MainActor static func main() {
         let app = NSApplication.shared
         let delegate = AppDelegate()

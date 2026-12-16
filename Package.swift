@@ -6,7 +6,7 @@ let package = Package(
     platforms: [.macOS(.v14)],
     targets: [
         .target(name: "TimerCore"),
-        .executableTarget(name: "CatTimer", dependencies: ["TimerCore"]),
+        .executableTarget(name: "AnimalTimer", dependencies: ["TimerCore"]),
         .executableTarget(name: "TimerChecks", dependencies: ["TimerCore"], path: "Tests")
     ]
 )
