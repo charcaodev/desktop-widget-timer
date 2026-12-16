@@ -28,16 +28,39 @@ public struct Placement: Equatable, Codable {
         return CGRect(origin: CGPoint(x: x, y: y), size: size).fitted(in: area)
     }
 
-    public func panel(in area: CGRect) -> CGRect {
+    public func panel(in area: CGRect, on side: Side? = nil) -> CGRect {
         let animal = frame(in: area)
         let size = Self.panelSize
         let safe = area.insetBy(dx: 8, dy: 8)
         let left = animal.minX - size.width - 6
         let right = animal.maxX + 6
-        let preferLeft = animal.midX > area.midX
+        let preferLeft = side.map { $0 == .left } ?? (animal.midX > area.midX)
         let x = preferLeft ? left : right
         let y = animal.midY - size.height / 2
         return CGRect(origin: CGPoint(x: x, y: y), size: size).fitted(in: safe)
+    }
+
+    // Keep the animal between the pointer and the controls, on the side it approaches from if possible.
+    static func finishFrames(near cursor: CGPoint, in area: CGRect, prefer side: Side) -> (animal: CGRect, panel: CGRect) {
+        let gap: CGFloat = 16
+        let halfWidth = animalSize.width / 2
+        for direction in [side, side == .left ? .right : .left] {
+            let sign: CGFloat = direction == .left ? -1 : 1
+            let center = CGPoint(x: cursor.x + sign * (halfWidth + gap), y: cursor.y)
+            let placement = Self(center: center)
+            let animal = placement.frame(in: area)
+            let panel = placement.panel(in: area, on: direction)
+            if !animal.intersects(panel), !animal.contains(cursor), !panel.contains(cursor) {
+                return (animal, panel)
+            }
+        }
+        // On smaller displays leave a gap for the pointer between the two windows.
+        let left = cursor.x < area.midX
+        let x = cursor.x + (left ? -1 : 1) * (halfWidth + gap)
+        let animal = Self(center: CGPoint(x: x, y: cursor.y)).frame(in: area)
+        let panel = CGRect(origin: CGPoint(x: left ? cursor.x + gap : cursor.x - gap - panelSize.width,
+                                           y: cursor.y - panelSize.height / 2), size: panelSize)
+        return (animal, panel.fitted(in: area.insetBy(dx: 8, dy: 8)))
     }
 
     // Test the unbounded drop point, before clamping the expanded animal on screen.

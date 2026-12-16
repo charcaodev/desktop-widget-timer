@@ -13,11 +13,8 @@ struct TimerView: View {
     private var phase: Countdown.Phase { model.countdown.phase }
 
     private var title: String {
-        switch phase {
-        case .ready, .running: return "Timer"
-        case .paused: return "Paused"
-        case .finished: return "Time’s up!"
-        }
+        if case .paused = phase { return "Paused" }
+        return "Timer"
     }
 
     private var action: String {
@@ -94,11 +91,24 @@ struct TimerView: View {
                     }
                 }
                 .padding(.bottom, 16)
+            } else if phase == .finished {
+                Spacer()
+                VStack(spacing: 6) {
+                    Image(systemName: "bell.and.waves.left.and.right.fill")
+                        .font(.system(size: 32))
+                        .foregroundStyle(palette.accent)
+                        .accessibilityHidden(true)
+                    Text("Time’s up!")
+                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                    Text(TimeField.clock(model.seconds))
+                        .font(.system(size: 17, weight: .medium).monospacedDigit())
+                        .foregroundStyle(palette.secondary)
+                }
+                Spacer()
             } else {
                 Spacer()
                 Text(TimeField.clock(model.seconds))
                     .font(.system(size: 54, weight: .medium).monospacedDigit())
-                    .foregroundStyle(phase == .finished ? palette.accent : palette.text)
                     .minimumScaleFactor(0.75)
                     .lineLimit(1)
                 GeometryReader { bounds in

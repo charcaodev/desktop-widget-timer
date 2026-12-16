@@ -18,7 +18,10 @@ enum Animal: String, CaseIterable {
 /// Hand-drawn in points, with the origin at the top left. The icon uses the same drawing.
 enum AnimalArt {
     enum Mood { case awake, napping, happy }
-    enum Pose { case sitting, left, right }
+    enum Pose: Equatable {
+        case sitting, left, right
+        case walking(stride: CGFloat, facingRight: Bool)
+    }
 
     static let ink = 0x392B31, cream = 0xFFF8E9, shade = 0xEBD6BC
     static let orange = 0xF5A35E, ginger = 0xD87B48, gray = 0x695967
@@ -33,9 +36,16 @@ enum AnimalArt {
         c.setShadow(offset: CGSize(width: 0, height: -1.5), blur: 3, color: color(0x241622, alpha: 0.24))
         c.beginTransparencyLayer(auxiliaryInfo: nil)
 
-        if pose == .sitting {
+        switch pose {
+        case .sitting:
             sitting(in: c, animal: animal, mood: mood, blink: blink, wave: wave)
-        } else {
+        case .walking(let stride, let facingRight):
+            if facingRight {
+                c.translateBy(x: 114, y: 0)
+                c.scaleBy(x: -1, y: 1)
+            }
+            walking(in: c, animal: animal, stride: stride)
+        case .left, .right:
             if pose == .right {
                 c.translateBy(x: 42, y: 0)
                 c.scaleBy(x: -1, y: 1)
@@ -59,17 +69,59 @@ enum AnimalArt {
     private static func sitting(in c: CGContext, animal: Animal, mood: Mood, blink: Bool, wave: CGFloat) {
         c.saveGState()
         if animal == .bear { c.translateBy(x: 7, y: 0) }
+        tail(in: c, animal: animal, wave: wave)
+        body(in: c, animal: animal)
+        c.translateBy(x: 0, y: wave * 0.7 + (mood == .napping ? 2 : 0))
+        face(in: c, animal: animal, mood: mood, blink: blink)
+        c.restoreGState()
+        expression(in: c, mood: mood, wave: wave)
+    }
+
+    private static func walking(in c: CGContext, animal: Animal, stride: CGFloat) {
+        let swing = cos(stride)
+        let lift = sin(stride)
+        let bounce = 4 * lift * lift
+        // Opposite front and back paws land together. Only lift a paw on its
+        // forward swing, keeping the other pair planted as the body rises.
+        func leg(_ x: CGFloat, beat: CGFloat, far: Bool) {
+            let footX = x - 10 * swing * beat
+            let footY = (far ? 84 : 88) - 9 * max(0, -lift * beat)
+            let path = CGMutablePath()
+            path.move(to: CGPoint(x: x, y: 70 - bounce))
+            path.curve(x, 76, footX + 5, footY, footX - 2, footY)
+            c.stroke(path, white, width: 18)
+            c.stroke(path, ink, width: 15)
+            c.stroke(path, animal.pawColor, width: 10)
+        }
+        c.saveGState()
+        c.translateBy(x: -3, y: -6 - bounce)
+        tail(in: c, animal: animal, wave: lift)
+        c.restoreGState()
+        leg(36, beat: -1, far: true)
+        leg(69, beat: 1, far: true)
+        c.saveGState()
+        c.translateBy(x: 8, y: -8 - bounce)
+        body(in: c, animal: animal, sitting: false)
+        c.restoreGState()
+        leg(44, beat: 1, far: false)
+        leg(77, beat: -1, far: false)
+        c.saveGState()
+        c.translateBy(x: 45, y: 35 - bounce)
+        c.rotate(by: -0.06 + 0.065 * swing)
+        c.scaleBy(x: 0.9, y: 0.9)
+        c.translateBy(x: -49, y: -36)
+        face(in: c, animal: animal, mood: .happy, blink: false)
+        c.restoreGState()
+        expression(in: c, mood: .happy, wave: swing)
+    }
+
+    private static func tail(in c: CGContext, animal: Animal, wave: CGFloat) {
         switch animal {
         case .cat: catTail(in: c, wave: wave)
         case .dog: dogTail(in: c, wave: wave)
         case .bear: break
         case .crocodile: crocodileTail(in: c, wave: wave)
         }
-        body(in: c, animal: animal)
-        c.translateBy(x: 0, y: wave * 0.7 + (mood == .napping ? 2 : 0))
-        face(in: c, animal: animal, mood: mood, blink: blink)
-        c.restoreGState()
-        expression(in: c, mood: mood, wave: wave)
     }
 
     private static func catTail(in c: CGContext, wave: CGFloat) {
@@ -119,7 +171,7 @@ enum AnimalArt {
         c.restoreGState()
     }
 
-    private static func body(in c: CGContext, animal: Animal) {
+    private static func body(in c: CGContext, animal: Animal, sitting: Bool = true) {
         let body = CGMutablePath()
         body.move(to: CGPoint(x: 28, y: 50))
         body.curve(24, 65, 14, 72, 19, 85)
@@ -146,6 +198,16 @@ enum AnimalArt {
         if animal == .cat || animal == .dog { c.ellipse(20, 45, 60, 28, shade) }
         c.restoreGState()
         c.stroke(body, ink, width: 3)
+        if sitting { sittingPaws(in: c, animal: animal) }
+        if animal == .cat || animal == .dog {
+            c.line(35, 66, 63, 66, ink, width: 9)
+            c.line(35, 66, 63, 66, animal == .cat ? 0xF17670 : 0x76C6FF, width: 5)
+            c.ellipse(43.5, 66, 11, 11, 0xFFCF56, stroke: ink, width: 2.2)
+            c.ellipse(47.6, 71, 2.8, 3.5, ink)
+        }
+    }
+
+    private static func sittingPaws(in c: CGContext, animal: Animal) {
         for x: CGFloat in [38, 60] {
             let paw = CGMutablePath()
             paw.move(to: CGPoint(x: x - 7, y: 77))
@@ -156,12 +218,6 @@ enum AnimalArt {
                 var flip = CGAffineTransform(translationX: 2*x, y: 0).scaledBy(x: -1, y: 1)
                 if let mirror = paw.copy(using: &flip) { c.paw(mirror, animal.pawColor) }
             } else { c.paw(paw, animal.pawColor) }
-        }
-        if animal == .cat || animal == .dog {
-            c.line(35, 66, 63, 66, ink, width: 9)
-            c.line(35, 66, 63, 66, animal == .cat ? 0xF17670 : 0x76C6FF, width: 5)
-            c.ellipse(43.5, 66, 11, 11, 0xFFCF56, stroke: ink, width: 2.2)
-            c.ellipse(47.6, 71, 2.8, 3.5, ink)
         }
     }
 

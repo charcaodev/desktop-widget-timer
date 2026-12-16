@@ -21,14 +21,18 @@ class FloatingPanel: NSPanel {
 }
 
 final class TimerPanel: FloatingPanel {
+    var onDismiss: (() -> Void)?
     override var canBecomeKey: Bool { true }
 
-    override func cancelOperation(_ sender: Any?) {
+    func dismiss() {
         orderOut(nil)
+        onDismiss?()
     }
+
+    override func cancelOperation(_ sender: Any?) { dismiss() }
 
     override func resignKey() {
         super.resignKey()
-        orderOut(nil)
+        dismiss()
     }
 }

@@ -92,3 +92,40 @@ for xOffset in [-1440.0, 0, 1440] {
     }
 }
 print("Passed placement, tucking and panel bounds on three display layouts")
+
+let desktop = CGRect(x: 0, y: 64, width: 1440, height: 820)
+let start = CGPoint(x: 1300, y: 200)
+let cursor = CGPoint(x: 400, y: 520)
+var walk = FinishWalk(from: start, cursor: cursor, in: desktop)
+check(walk.frame.midX == start.x && !walk.facingRight)
+walk.advance(to: walk.duration / 2, cursor: cursor, in: desktop)
+check(!walk.arrived && walk.stride > 0)
+check(walk.frame.midX < start.x && walk.frame.midX > cursor.x)
+let moved = CGPoint(x: 1200, y: 730)
+let midway = walk.frame
+walk.advance(to: walk.duration * 0.51, cursor: moved, in: desktop)
+check(walk.facingRight && walk.frame.midX > midway.midX && walk.frame.midX < moved.x - 100)
+walk.advance(to: walk.duration, cursor: moved, in: desktop)
+check(walk.arrived && walk.frame.maxX == moved.x - 16)
+let stopped = walk.frame
+walk.advance(to: walk.duration + 1, cursor: cursor, in: desktop)
+check(walk.frame == stopped)
+print("Passed motion, retargeting and stopping beside the cursor")
+
+for area in [desktop, CGRect(x: -1920, y: -150, width: 1920, height: 1080),
+             CGRect(x: 1440, y: 0, width: 800, height: 600)] {
+    for x in [area.minX, area.midX, area.maxX] {
+        for y in [area.minY, area.midY, area.maxY] {
+            let pointer = CGPoint(x: x, y: y)
+            var trip = FinishWalk(from: start, cursor: cursor, in: desktop)
+            // A single update covers both Reduce Motion and a delayed final frame.
+            trip.advance(to: trip.duration + 1, cursor: pointer, in: area)
+            check(trip.arrived && trip.frame.size == Placement.animalSize)
+            check(area.contains(trip.frame) && area.contains(trip.panel))
+            check(!trip.frame.intersects(trip.panel))
+            check(!trip.frame.contains(pointer) && !trip.panel.contains(pointer))
+            check(hypot(trip.frame.midX - x, trip.frame.midY - y) < 100)
+        }
+    }
+}
+print("Passed instant arrival and cursor clearance across displays")

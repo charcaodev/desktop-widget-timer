@@ -28,6 +28,7 @@ final class AnimalView: NSView {
     private var wave: CGFloat = 0
     private var blink = false
 
+    var isPressed: Bool { downAt != nil }
     override var isFlipped: Bool { true }
 
     override func viewDidMoveToWindow() {
