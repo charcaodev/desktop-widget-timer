@@ -66,7 +66,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .right: animalView.pose = .right
         case nil: animalView.pose = .sitting
         }
-        widget.setFrame(placement.frame(in: area), display: true)
+        let frame = placement.frame(in: area)
+        widget.setFrame(animalView.drawingFrame(for: frame), display: true)
         if panel.isVisible { panel.setFrame(placement.panel(in: area), display: true) }
         if save {
             UserDefaults.standard.set(try? JSONEncoder().encode(placement), forKey: "placement")

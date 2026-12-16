@@ -10,7 +10,8 @@ A floating animal timer for macOS 14 or later. Your companion stays above other 
 - Click the **gear** and open **Animals** to choose a cat, dog, bear, or crocodile.
 - Open **Themes** to choose Linear (the default), Cream, Nord, or Rosé Pine. Your changes appear immediately, even during a countdown. Click **Done** to return to the timer.
 - The animal naps during a countdown. At zero, it smiles and shows the timer. The speaker button toggles the chime.
-- Drag the animal anywhere on the desktop. Drag it against either side to tuck it away. Click the peeking animal to use the timer or drag it back out.
+- Drag the animal anywhere on the desktop. It swings around your grip as you move and settles upright on release. The swing respects macOS Reduce Motion.
+- Drag the animal against either side to tuck it away. Click the peeking animal to use the timer or drag it back out.
 - To quit, click the gear and choose **Close Timer**.
 
 The app saves your animal, theme, position, sound preference and timer state locally. If the Mac sleeps through the deadline, the timer finishes when the Mac wakes. If you quit, the app can alert you only after you reopen it.

@@ -6,6 +6,8 @@ func check(_ condition: Bool, line: Int = #line) {
     precondition(condition, "Check failed at line \(line)")
 }
 
+checkDragSwing()
+
 let now = Date(timeIntervalSince1970: 1_800_000_000)
 var timer = Countdown()
 timer.setDuration(5)

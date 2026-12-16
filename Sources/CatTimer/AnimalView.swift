@@ -1,4 +1,5 @@
 import AppKit
+import TimerCore
 
 final class AnimalView: NSView {
     var onClick: (() -> Void)?
@@ -9,10 +10,18 @@ final class AnimalView: NSView {
             needsDisplay = true
         }
     }
-    var pose = AnimalArt.Pose.sitting { didSet { needsDisplay = true } }
+    var pose = AnimalArt.Pose.sitting {
+        didSet {
+            // Peeking and walking use their own frame and orientation.
+            if pose != .sitting { stopSwing() }
+            needsDisplay = true
+        }
+    }
     var mood = AnimalArt.Mood.awake { didSet { needsDisplay = true } }
 
     private var animation: Timer?
+    private var swing: DragSwing?
+    private var swingTimer: Timer?
     private var downAt: CGPoint?
     private var grabOffset = CGPoint.zero
     private var dragging = false
@@ -24,6 +33,7 @@ final class AnimalView: NSView {
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         animation?.invalidate()
+        stopSwing()
         guard window != nil else { return }
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
@@ -58,7 +68,57 @@ final class AnimalView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
         context.clear(bounds)
+        context.saveGState()
+        defer { context.restoreGState() }
+        if let swing {
+            let size = Placement.animalSize
+            context.translateBy(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2)
+            context.concatenate(swing.transform)
+        }
         AnimalArt.draw(in: context, animal: animal, pose: pose, mood: mood, blink: blink, wave: wave)
+    }
+
+    func drawingFrame(for frame: CGRect) -> CGRect {
+        swing?.drawingFrame(for: frame) ?? frame
+    }
+
+    private func pull(from start: CGPoint, to point: CGPoint) {
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        if swing == nil {
+            swing = DragSwing(point: start, offset: grabOffset, time: now)
+            let timer = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.advanceSwing() }
+            }
+            swingTimer = timer
+            RunLoop.main.add(timer, forMode: .common)
+        }
+        swing?.drag(to: point, at: now)
+    }
+
+    private func advanceSwing() {
+        guard var swing else { return }
+        swing.advance(to: ProcessInfo.processInfo.systemUptime)
+        self.swing = swing
+        if (!dragging && swing.settled) || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            restoreFrame()
+        }
+        needsDisplay = true
+    }
+
+    private func restoreFrame() {
+        guard swing != nil, let window else { return }
+        stopSwing()
+        let size = Placement.animalSize
+        let frame = window.frame.insetBy(dx: (window.frame.width - size.width) / 2,
+                                         dy: (window.frame.height - size.height) / 2)
+        window.setFrame(frame, display: true)
+    }
+
+    private func stopSwing() {
+        swingTimer?.invalidate()
+        swingTimer = nil
+        swing = nil
     }
 
     override func accessibilityPerformPress() -> Bool {
@@ -72,6 +132,8 @@ final class AnimalView: NSView {
     override func mouseDown(with event: NSEvent) {
         guard let window, !event.modifierFlags.contains(.control) else { return }
         let point = window.convertPoint(toScreen: event.locationInWindow)
+        // A new grip can interrupt the previous swing before it settles.
+        restoreFrame()
         downAt = point
         grabOffset = CGPoint(x: point.x - window.frame.midX, y: point.y - window.frame.midY)
         dragging = false
@@ -83,6 +145,7 @@ final class AnimalView: NSView {
         guard dragging || hypot(point.x - downAt.x, point.y - downAt.y) >= 3 else { return }
         if !dragging { NSCursor.closedHand.push() }
         dragging = true
+        pull(from: downAt, to: point)
         onDrag?(point, grabOffset, false)
     }
 
