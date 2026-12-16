@@ -9,12 +9,9 @@ A floating countdown companion for **macOS 14 or later**. Your animal naps while
   <img src="docs/animals/crocodile.png" width="22%" alt="Green crocodile with a toothy smile">
 </p>
 
-## Features
+## Demo
 
-- **Four animals and four themes.** Choose a cat, dog, bear, or crocodile and pair it with Linear, Cream, Nord, or Rosé Pine.
-- **A movable desktop widget.** Your animal floats above windows across Spaces, swings as you drag it, and peeks out from either edge of the screen.
-- **Countdowns up to 99:59:59.** Six presets, custom durations, an optional chime, and a visual alert that respects Reduce Motion.
-- **Local preferences.** The app remembers your animal, theme, position, sound, and countdown. If your Mac sleeps through the deadline, the alert appears when it wakes.
+![Animal Timer in Rosé Pine. The cat switches to a dog, which naps during a countdown, walks to the pointer when time expires, then swings and tucks into the screen edge.](docs/demo.gif)
 
 ## Launch
 
