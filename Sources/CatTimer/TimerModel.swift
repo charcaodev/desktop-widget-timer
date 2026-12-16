@@ -7,6 +7,9 @@ final class TimerModel: ObservableObject {
     @Published private(set) var countdown: Countdown
     @Published private(set) var seconds = 0
     @Published var showingSettings = false
+    @Published var theme: Theme {
+        didSet { UserDefaults.standard.set(theme.rawValue, forKey: "theme") }
+    }
     @Published var animal: Animal {
         didSet {
             UserDefaults.standard.set(animal.rawValue, forKey: "animal")
@@ -24,6 +27,7 @@ final class TimerModel: ObservableObject {
 
     init() {
         let defaults = UserDefaults.standard
+        theme = defaults.string(forKey: "theme").flatMap(Theme.init(rawValue:)) ?? .linear
         animal = defaults.string(forKey: "animal").flatMap(Animal.init(rawValue:)) ?? .cat
         sound = defaults.object(forKey: "sound") as? Bool ?? true
         countdown = defaults.data(forKey: "timer").flatMap {

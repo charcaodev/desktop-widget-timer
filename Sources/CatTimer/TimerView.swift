@@ -9,9 +9,7 @@ struct TimerView: View {
     @State private var firstDigit: Int?
     @FocusState private var focused: Bool
 
-    private let blue = Color(red: 0.18, green: 0.53, blue: 1)
-    private let accent = Color(red: 0.42, green: 0.72, blue: 1)
-    private let buttonFace = Color.white.opacity(0.085)
+    private var palette: Palette { model.theme.palette }
     private var phase: Countdown.Phase { model.countdown.phase }
 
     private var title: String {
@@ -34,26 +32,27 @@ struct TimerView: View {
     var body: some View {
         Group {
             if model.showingSettings {
-                settings
+                SettingsView(model: model, close: close)
             } else {
                 timer
             }
         }
         .padding(16)
         .frame(width: Placement.panelSize.width, height: Placement.panelSize.height)
-        .foregroundStyle(.white)
+        .foregroundStyle(palette.text)
+        .tint(palette.accent)
         .background {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(Color(red: 0.065, green: 0.069, blue: 0.085))
-                .strokeBorder(.white.opacity(0.17), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(palette.background)
+                .strokeBorder(palette.border, lineWidth: 1)
         }
     }
 
     private var timer: some View {
         VStack(spacing: 0) {
             HStack(spacing: 6) {
-                Image(systemName: "timer").foregroundStyle(accent)
-                Text(title).font(.system(size: 15, weight: .semibold, design: .rounded))
+                Image(systemName: "timer").foregroundStyle(palette.accent)
+                Text(title).font(.system(size: 15, weight: .semibold))
                 Spacer()
                 symbol(model.sound ? "speaker.wave.2.fill" : "speaker.slash.fill",
                        model.sound ? "Mute chime" : "Enable chime") { model.sound.toggle() }
@@ -70,12 +69,12 @@ struct TimerView: View {
                 HStack(spacing: 1) {
                     ForEach(TimeField.allCases, id: \.self) { field in
                         if field != .hours {
-                            Text(":").foregroundStyle(.white.opacity(0.52)).offset(y: -3)
+                            Text(":").foregroundStyle(palette.secondary).offset(y: -3)
                         }
                         component(field)
                     }
                 }
-                .font(.system(size: 46, weight: .medium, design: .rounded).monospacedDigit())
+                .font(.system(size: 46, weight: .medium).monospacedDigit())
                 Spacer()
                 HStack(spacing: 6) {
                     ForEach([1, 5, 10, 15, 25, 60], id: \.self) { minutes in
@@ -85,12 +84,12 @@ struct TimerView: View {
                             model.setDuration(minutes * 60)
                         } label: {
                             Text(minutes == 60 ? "1h" : "\(minutes)m")
-                                .font(.system(size: 13, weight: .semibold, design: .rounded))
-                                .foregroundStyle(selected ? accent : .white.opacity(0.84))
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(selected ? palette.accent : palette.text)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 28)
                         }
-                        .buttonStyle(SoftButton(fill: selected ? blue.opacity(0.23) : buttonFace, radius: 9))
+                        .buttonStyle(SoftButton(fill: selected ? palette.selected : palette.surface, radius: 7))
                         .accessibilityLabel(presetLabel(minutes))
                     }
                 }
@@ -98,14 +97,14 @@ struct TimerView: View {
             } else {
                 Spacer()
                 Text(TimeField.clock(model.seconds))
-                    .font(.system(size: 54, weight: .medium, design: .rounded).monospacedDigit())
-                    .foregroundStyle(phase == .finished ? accent : .white)
+                    .font(.system(size: 54, weight: .medium).monospacedDigit())
+                    .foregroundStyle(phase == .finished ? palette.accent : palette.text)
                     .minimumScaleFactor(0.75)
                     .lineLimit(1)
                 GeometryReader { bounds in
                     let progress = Double(model.seconds) / Double(max(1, model.countdown.duration))
-                    Capsule().fill(.white.opacity(0.12))
-                    Capsule().fill(blue)
+                    Capsule().fill(palette.border)
+                    Capsule().fill(palette.accent)
                         .frame(width: bounds.size.width * min(1, progress))
                         .animation(.linear(duration: 0.2), value: model.seconds)
                 }
@@ -125,19 +124,20 @@ struct TimerView: View {
                         .font(.system(size: 16, weight: .medium))
                         .frame(width: 42, height: 42)
                 }
-                .buttonStyle(SoftButton(fill: buttonFace, radius: 13))
+                .buttonStyle(SoftButton(fill: palette.surface, radius: 9))
                 .accessibilityLabel("Reset")
                 .help(phase == .ready ? "Reset to 25 minutes" : "Reset timer")
                 Button(action: toggle) {
                     HStack(spacing: 8) {
                         Image(systemName: model.countdown.isRunning ? "pause.fill" : "play.fill")
                             .font(.system(size: 13))
-                        Text(action).font(.system(size: 15, weight: .bold, design: .rounded))
+                        Text(action).font(.system(size: 15, weight: .semibold))
                     }
                     .frame(maxWidth: .infinity)
                     .frame(height: 42)
                 }
-                .buttonStyle(SoftButton(fill: blue, radius: 13))
+                .foregroundStyle(palette.buttonText)
+                .buttonStyle(SoftButton(fill: palette.button, radius: 9))
                 .disabled(model.countdown.duration == 0)
                 .opacity(model.countdown.duration == 0 ? 0.45 : 1)
             }
@@ -168,81 +168,11 @@ struct TimerView: View {
         }
     }
 
-    private var settings: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 6) {
-                Image(systemName: "gearshape.fill").foregroundStyle(accent)
-                Text("Settings").font(.system(size: 15, weight: .semibold, design: .rounded))
-                Spacer()
-                symbol("xmark", "Close timer", action: close)
-            }
-            .frame(height: 26)
-            Spacer()
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                ForEach(Animal.allCases, id: \.self) { animal in
-                    animalButton(animal)
-                }
-            }
-            Spacer()
-            HStack {
-                Button { NSApp.terminate(nil) } label: {
-                    Label("Quit Cat Timer", systemImage: "power")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.75))
-                        .padding(.horizontal, 7)
-                        .frame(height: 30)
-                }
-                .buttonStyle(SoftButton(fill: .clear, radius: 9))
-                Spacer()
-                Button { model.showingSettings = false } label: {
-                    Text("Done").font(.system(size: 13, weight: .bold, design: .rounded))
-                        .frame(width: 76, height: 31)
-                }
-                .buttonStyle(SoftButton(fill: blue, radius: 10))
-            }
-        }
-    }
-
-    private func animalButton(_ animal: Animal) -> some View {
-        let selected = animal == model.animal
-        return Button { model.animal = animal } label: {
-            VStack(spacing: 2) {
-                Canvas { context, size in
-                    context.withCGContext { c in
-                        c.scaleBy(x: size.width / Placement.animalSize.width,
-                                  y: size.height / Placement.animalSize.height)
-                        AnimalArt.draw(in: c, animal: animal)
-                    }
-                }
-                .frame(width: 52, height: 46)
-                Text(animal.name)
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundStyle(selected ? accent : .white.opacity(0.84))
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: 74)
-            .overlay(alignment: .topTrailing) {
-                if selected {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(accent)
-                        .padding(7)
-                }
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 13)
-                    .strokeBorder(selected ? blue : .clear, lineWidth: 1.5)
-            }
-        }
-        .buttonStyle(SoftButton(fill: selected ? blue.opacity(0.18) : buttonFace, radius: 13))
-        .accessibilityLabel(animal.name)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
     private func symbol(_ name: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: name)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.8))
+                .foregroundStyle(palette.secondary)
                 .frame(width: 26, height: 26)
         }
         .buttonStyle(SoftButton(fill: .clear, radius: 8))
@@ -257,9 +187,9 @@ struct TimerView: View {
             Button { select(unit) } label: {
                 Text(String(format: "%02d", number))
                     .frame(width: 69, height: 55)
-                    .foregroundStyle(editing == unit ? accent : .white)
+                    .foregroundStyle(editing == unit ? palette.accent : palette.text)
             }
-            .buttonStyle(SoftButton(fill: editing == unit ? blue.opacity(0.13) : .clear, radius: 12))
+            .buttonStyle(SoftButton(fill: editing == unit ? palette.selected : .clear, radius: 9))
             .accessibilityLabel("Edit \(unit.rawValue)")
             .accessibilityValue(String(number))
             .help("Click to type \(unit.rawValue)")
@@ -272,7 +202,7 @@ struct TimerView: View {
             Image(systemName: delta == 1 ? "chevron.up" : "chevron.down")
                 .font(.system(size: 13, weight: .bold))
                 .frame(width: 54, height: 22)
-                .foregroundStyle(.white.opacity(0.6))
+                .foregroundStyle(palette.secondary)
         }
         .buttonStyle(SoftButton(fill: .clear, radius: 8))
         .buttonRepeatBehavior(.enabled)
@@ -309,7 +239,7 @@ struct TimerView: View {
     }
 }
 
-private struct SoftButton: ButtonStyle {
+struct SoftButton: ButtonStyle {
     let fill: Color
     let radius: CGFloat
     @State private var hovering = false
@@ -318,8 +248,8 @@ private struct SoftButton: ButtonStyle {
         configuration.label
             .contentShape(Rectangle())
             .background(fill, in: RoundedRectangle(cornerRadius: radius))
-            .background(.white.opacity(hovering ? 0.1 : 0), in: RoundedRectangle(cornerRadius: radius))
-            .brightness(configuration.isPressed ? -0.1 : (hovering ? 0.05 : 0))
+            .background(.tint.opacity(hovering ? 0.12 : 0), in: RoundedRectangle(cornerRadius: radius))
+            .brightness(configuration.isPressed ? -0.09 : (hovering ? 0.035 : 0))
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .onHover { hovering = $0 }
     }
