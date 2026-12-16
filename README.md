@@ -1,17 +1,18 @@
 # Cat Timer
 
-A small floating calico for macOS 14 or later. The cat stays above your other windows and follows you across Spaces. It has no Dock icon.
+A floating animal timer for macOS 14 or later. Your companion stays above other windows and follows you across Spaces. The app has no Dock icon.
 
 ## Use the timer
 
-- Click the cat to open or hide the timer. Closing the panel leaves the countdown running.
-- Choose a preset, use the arrows, or click the minutes and type four digits. For example, `0230` sets 2 minutes and 30 seconds. The maximum is 99 minutes and 59 seconds.
+- Click the animal to open or hide the timer. Closing the panel leaves the countdown running.
+- Choose a preset, use the arrows, or click the hours and type six digits. For example, `013000` sets 1 hour and 30 minutes. You can edit minutes and seconds separately. The maximum is `99:59:59`.
 - Press **Start**, Return, or Space to start. Return and Space also pause and resume. Escape closes the panel.
-- The cat naps during a countdown. At zero, it smiles and shows the timer. The speaker button toggles the chime.
-- Drag the cat anywhere on the desktop. Drag it against the left or right edge to tuck it away. Click the peeking cat to use the timer, or drag it back out.
-- Right-click the cat for positioning commands or **Quit Cat Timer**.
+- Click the **gear** to choose a cat, dog, bear, or crocodile. The change takes effect immediately, even during a countdown. Click **Done** to return to the timer.
+- The animal naps during a countdown. At zero, it smiles and shows the timer. The speaker button toggles the chime.
+- Drag the animal anywhere on the desktop. Drag it against either side to tuck it away. Click the peeking animal to use the timer or drag it back out.
+- To quit, click the gear and choose **Quit Cat Timer**.
 
-The app stores its position, sound preference and timer state locally. If the Mac sleeps through the deadline, the timer finishes when the Mac wakes. A quit app cannot alert you until you reopen it.
+The app saves your animal, position, sound preference and timer state locally. If the Mac sleeps through the deadline, the timer finishes when the Mac wakes. If you quit, the app can alert you only after you reopen it.
 
 ## Build and run
 
@@ -26,4 +27,6 @@ The script builds a release app for your Mac, renders the icon from the cat artw
 
 ## Checks
 
-Run `swift run TimerChecks` to exercise the countdown, state restoration and window placement without installing Xcode. For a manual check, start a short timer, hide the panel and tuck the cat. Confirm the timer reappears on screen at zero and the cat can be dragged back out.
+Run `swift run TimerChecks` to check hour entry, countdown transitions, state restoration and window placement without installing Xcode.
+
+For a manual check, start a one-hour timer and confirm it ticks down to `00:59:59`. Switch animals from Settings and confirm the countdown continues. Then try a short timer with the panel closed and the widget tucked. Check that the panel appears at zero, drag the animal back out, and verify your choice survives a relaunch.

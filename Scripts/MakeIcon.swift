@@ -20,7 +20,7 @@ struct MakeIcon {
                 c.fillPath()
                 c.translateBy(x: 16, y: 20)
                 c.scaleBy(x: 0.87, y: 0.87)
-                CatArt.draw(in: c)
+                AnimalArt.draw(in: c)
                 let rep = NSBitmapImageRep(cgImage: c.makeImage()!)
                 let filename = "icon_\(points)x\(points)" + (scale == 2 ? "@2x" : "") + ".png"
                 try rep.representation(using: .png, properties: [:])!.write(to: output.appendingPathComponent(filename))

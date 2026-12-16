@@ -8,7 +8,7 @@ public struct Countdown: Codable, Equatable {
         case finished
     }
 
-    public static let maximum = 99 * 60 + 59
+    public static let maximum = 100 * 3600 - 1
     public private(set) var duration = 25 * 60
     public private(set) var phase: Phase = .ready
 

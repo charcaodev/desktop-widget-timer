@@ -1,16 +1,30 @@
 import CoreGraphics
 import Foundation
 
+enum Animal: String, CaseIterable {
+    case cat, dog, bear, crocodile
+
+    var name: String { rawValue.capitalized }
+
+    var pawColor: Int {
+        switch self {
+        case .cat, .dog: return 0xFFF8E9
+        case .bear: return 0xBA774D
+        case .crocodile: return 0x83CE87
+        }
+    }
+}
+
 /// Hand-drawn in points, with the origin at the top left. The icon uses the same drawing.
-enum CatArt {
+enum AnimalArt {
     enum Mood { case awake, napping, happy }
     enum Pose { case sitting, left, right }
 
-    private static let ink = 0x392B31, cream = 0xFFF8E9, shade = 0xEBD6BC
-    private static let orange = 0xF5A35E, ginger = 0xD87B48, gray = 0x695967
-    private static let pink = 0xFF9D9D, white = 0xFFFFFF
+    static let ink = 0x392B31, cream = 0xFFF8E9, shade = 0xEBD6BC
+    static let orange = 0xF5A35E, ginger = 0xD87B48, gray = 0x695967
+    static let pink = 0xFF9D9D, white = 0xFFFFFF
 
-    static func draw(in c: CGContext, pose: Pose = .sitting, mood: Mood = .awake,
+    static func draw(in c: CGContext, animal: Animal = .cat, pose: Pose = .sitting, mood: Mood = .awake,
                      blink: Bool = false, wave: CGFloat = 0) {
         c.saveGState()
         defer { c.restoreGState() }
@@ -20,7 +34,7 @@ enum CatArt {
         c.beginTransparencyLayer(auxiliaryInfo: nil)
 
         if pose == .sitting {
-            sitting(in: c, mood: mood, blink: blink, wave: wave)
+            sitting(in: c, animal: animal, mood: mood, blink: blink, wave: wave)
         } else {
             if pose == .right {
                 c.translateBy(x: 42, y: 0)
@@ -30,11 +44,11 @@ enum CatArt {
             c.translateBy(x: 9, y: 44)
             c.rotate(by: .pi / 2)
             c.scaleBy(x: 0.82, y: 0.82)
-            c.translateBy(x: -49, y: -43)
-            face(in: c, mood: mood, blink: blink)
+            c.translateBy(x: -49, y: animal == .cat ? -43 : -45)
+            face(in: c, animal: animal, mood: mood, blink: blink)
             c.restoreGState()
             for y: CGFloat in [15, 73] {
-                c.ellipse(-8, y - 8, 21, 16, cream, stroke: ink, width: 2.5)
+                c.ellipse(-8, y - 8, 21, 16, animal.pawColor, stroke: ink, width: 2.5)
                 c.line(5, y - 2.5, 9, y - 2.5, shade, width: 1.5)
                 c.line(5, y + 2.5, 9, y + 2.5, shade, width: 1.5)
             }
@@ -42,7 +56,23 @@ enum CatArt {
         c.endTransparencyLayer()
     }
 
-    private static func sitting(in c: CGContext, mood: Mood, blink: Bool, wave: CGFloat) {
+    private static func sitting(in c: CGContext, animal: Animal, mood: Mood, blink: Bool, wave: CGFloat) {
+        c.saveGState()
+        if animal == .bear { c.translateBy(x: 7, y: 0) }
+        switch animal {
+        case .cat: catTail(in: c, wave: wave)
+        case .dog: dogTail(in: c, wave: wave)
+        case .bear: break
+        case .crocodile: crocodileTail(in: c, wave: wave)
+        }
+        body(in: c, animal: animal)
+        c.translateBy(x: 0, y: wave * 0.7 + (mood == .napping ? 2 : 0))
+        face(in: c, animal: animal, mood: mood, blink: blink)
+        c.restoreGState()
+        expression(in: c, mood: mood, wave: wave)
+    }
+
+    private static func catTail(in c: CGContext, wave: CGFloat) {
         let tail = CGMutablePath()
         tail.move(to: CGPoint(x: 68, y: 83))
         tail.curve(94, 92, 109 + wave * 4, 68, 97 + wave * 6, 59 - wave * 2)
@@ -56,7 +86,40 @@ enum CatArt {
         c.line(93, 68, 111, 67, ginger, width: 4)
         c.ellipse(86 + wave * 6, 46 - wave * 2, 24, 18, cream)
         c.restoreGState()
+    }
 
+    private static func dogTail(in c: CGContext, wave: CGFloat) {
+        let tail = CGMutablePath()
+        tail.move(to: CGPoint(x: 68, y: 82))
+        tail.curve(94, 88, 96 + wave * 5, 64, 100 + wave * 4, 56 + wave * 5)
+        c.stroke(tail, white, width: 19)
+        c.stroke(tail, ink, width: 16)
+        c.stroke(tail, 0xEBAB62, width: 10.5)
+        c.ellipse(95 + wave * 4, 51 + wave * 5, 10, 10, cream)
+    }
+
+    private static func crocodileTail(in c: CGContext, wave: CGFloat) {
+        c.saveGState()
+        c.translateBy(x: 70, y: 80)
+        c.rotate(by: wave * 0.11)
+        let tail = CGMutablePath()
+        tail.move(to: CGPoint(x: -4, y: -9))
+        tail.curve(5, -4, 13, -6, 14, -14)
+        tail.addLine(to: CGPoint(x: 19, y: -11))
+        tail.addLine(to: CGPoint(x: 21, y: -20))
+        tail.addLine(to: CGPoint(x: 26, y: -17))
+        tail.curve(34, -33, 41, -32, 38, -17)
+        tail.curve(36, -2, 26, 14, -4, 9)
+        tail.closeSubpath()
+        c.stroke(tail, white, width: 6.4)
+        c.paint(tail, 0x70BE7A)
+        c.stroke(tail, ink, width: 3)
+        c.line(18, -5, 19, -4, 0x3F945C, width: 4)
+        c.line(27, -10, 28, -9, 0x3F945C, width: 4)
+        c.restoreGState()
+    }
+
+    private static func body(in c: CGContext, animal: Animal) {
         let body = CGMutablePath()
         body.move(to: CGPoint(x: 28, y: 50))
         body.curve(24, 65, 14, 72, 19, 85)
@@ -69,9 +132,18 @@ enum CatArt {
         c.saveGState()
         c.addPath(body)
         c.clip()
-        c.ellipse(7, 57, 27, 32, orange)
-        c.ellipse(65, 62, 24, 30, gray)
-        c.ellipse(20, 45, 60, 28, shade)
+        switch animal {
+        case .cat:
+            c.ellipse(7, 57, 27, 32, orange)
+            c.ellipse(65, 62, 24, 30, gray)
+        case .dog:
+            c.ellipse(5, 57, 30, 39, 0xEBAB62)
+            c.ellipse(63, 57, 30, 39, 0xEBAB62)
+        case .bear, .crocodile:
+            c.paint(body, animal.pawColor)
+            c.ellipse(33, 64, 32, 38, animal == .bear ? 0xFFD8A2 : 0xF6F1AE)
+        }
+        if animal == .cat || animal == .dog { c.ellipse(20, 45, 60, 28, shade) }
         c.restoreGState()
         c.stroke(body, ink, width: 3)
         for x: CGFloat in [38, 60] {
@@ -82,21 +154,20 @@ enum CatArt {
             paw.addLine(to: CGPoint(x: x + 9, y: 81))
             if x > 49 {
                 var flip = CGAffineTransform(translationX: 2*x, y: 0).scaledBy(x: -1, y: 1)
-                if let mirror = paw.copy(using: &flip) { c.paw(mirror) }
-            } else { c.paw(paw) }
+                if let mirror = paw.copy(using: &flip) { c.paw(mirror, animal.pawColor) }
+            } else { c.paw(paw, animal.pawColor) }
         }
-        c.line(35, 66, 63, 66, ink, width: 9)
-        c.line(35, 66, 63, 66, 0xF17670, width: 5)
-        c.ellipse(43.5, 66, 11, 11, 0xFFCF56, stroke: ink, width: 2.2)
-        c.ellipse(47.6, 71, 2.8, 3.5, ink)
+        if animal == .cat || animal == .dog {
+            c.line(35, 66, 63, 66, ink, width: 9)
+            c.line(35, 66, 63, 66, animal == .cat ? 0xF17670 : 0x76C6FF, width: 5)
+            c.ellipse(43.5, 66, 11, 11, 0xFFCF56, stroke: ink, width: 2.2)
+            c.ellipse(47.6, 71, 2.8, 3.5, ink)
+        }
+    }
 
-        c.saveGState()
-        c.translateBy(x: 0, y: wave * 0.7 + (mood == .napping ? 2 : 0))
-        face(in: c, mood: mood, blink: blink)
-        c.restoreGState()
-
+    private static func expression(in c: CGContext, mood: Mood, wave: CGFloat) {
         if mood == .napping {
-            for (x, y, size) in [(91.0, 32.0 + wave * 2, 6.0), (99.0, 19.0 + wave * 3, 8.0)] {
+            for (x, y, size) in [(96.0, 32.0 + wave * 2, 6.0), (101.0, 19.0 + wave * 3, 8.0)] {
                 let z = CGMutablePath()
                 z.move(to: CGPoint(x: x, y: y))
                 z.addLine(to: CGPoint(x: x + size, y: y))
@@ -107,7 +178,7 @@ enum CatArt {
             }
         }
         if mood == .happy {
-            for (x, y, r) in [(90.0, 32.0, 6 + wave), (99.0, 16.0, 4 - wave), (8.0, 19.0, 4 + wave)] {
+            for (x, y, r) in [(98.0, 32.0, 5 + wave), (105.0, 16.0, 3.5 - wave), (7.0, 14.0, 3.5 + wave)] {
                 let star = CGMutablePath()
                 star.move(to: CGPoint(x: x, y: y - r * 1.4))
                 star.curve(x + 1, y - 2, x + 2, y - 1, x + r, y)
@@ -119,71 +190,6 @@ enum CatArt {
             }
         }
     }
-
-    private static func face(in c: CGContext, mood: Mood, blink: Bool) {
-        let head = CGMutablePath()
-        head.move(to: CGPoint(x: 14, y: 33))
-        head.curve(13, 25, 14, 8, 18, 7)
-        head.curve(22, 5, 31, 13, 36, 17)
-        head.curve(43, 15, 55, 15, 62, 17)
-        head.curve(69, 12, 77, 5, 81, 7)
-        head.curve(84, 9, 85, 25, 84, 33)
-        head.curve(98, 57, 76, 66, 49, 66)
-        head.curve(22, 66, 0, 57, 14, 33)
-        head.closeSubpath()
-        c.stroke(head, white, width: 6.4)
-        c.paint(head, cream)
-        c.saveGState()
-        c.addPath(head)
-        c.clip()
-        let patch = CGMutablePath()
-        patch.move(to: CGPoint(x: 9, y: 42))
-        patch.curve(31, 39, 42, 32, 46, 13)
-        patch.addLine(to: CGPoint(x: 8, y: 0))
-        c.paint(patch, orange)
-        let cap = CGMutablePath()
-        cap.move(to: CGPoint(x: 57, y: 11))
-        cap.curve(54, 25, 72, 38, 88, 37)
-        cap.addLine(to: CGPoint(x: 92, y: 0))
-        c.paint(cap, gray)
-        c.line(27, 16, 31, 24, ginger, width: 4)
-        c.line(35, 15, 37, 22, ginger, width: 3.5)
-        c.restoreGState()
-        c.stroke(head, ink, width: 3.1)
-
-        for mirror in [false, true] {
-            c.saveGState()
-            if mirror {
-                c.translateBy(x: 98, y: 0)
-                c.scaleBy(x: -1, y: 1)
-            }
-            let ear = CGMutablePath()
-            ear.move(to: CGPoint(x: 19, y: 28))
-            ear.curve(19, 24, 19, 16, 21, 15)
-            ear.curve(23, 15, 28, 20, 30, 22)
-            ear.curve(26, 23, 22, 26, 19, 28)
-            c.paint(ear, pink)
-            c.line(15, 47, 6, 45, ink, width: 2.3)
-            c.line(16, 52, 8, 55, ink, width: 2.3)
-            c.ellipse(20, 47, 12, 6.5, 0xFFB1AB)
-            if blink || mood != .awake {
-                let eye = CGMutablePath()
-                eye.move(to: CGPoint(x: 28, y: 43))
-                let bend: CGFloat = mood == .happy ? 36.5 : 47
-                eye.curve(30, bend, 36, bend, 38, 43)
-                c.stroke(eye, ink, width: 3)
-            } else {
-                c.ellipse(29, 36.5, 7.5, 10, ink)
-                c.ellipse(mirror ? 32.6 : 30.5, 38, 2.7, 2.7, white)
-            }
-            let smile = CGMutablePath()
-            smile.move(to: CGPoint(x: 49, y: 47.8))
-            smile.curve(49, 52.5, 43, 53, 42, 49.5)
-            c.stroke(smile, ink, width: 2.3)
-            c.restoreGState()
-        }
-        c.ellipse(46, 44.5, 6, 4, ink)
-    }
 }
 
 private func color(_ rgb: Int, alpha: CGFloat = 1) -> CGColor {
@@ -191,7 +197,7 @@ private func color(_ rgb: Int, alpha: CGFloat = 1) -> CGColor {
             blue: CGFloat(rgb & 255) / 255, alpha: alpha)
 }
 
-private extension CGMutablePath {
+extension CGMutablePath {
     func curve(_ x1: CGFloat, _ y1: CGFloat, _ x2: CGFloat, _ y2: CGFloat,
                _ x: CGFloat, _ y: CGFloat) {
         addCurve(to: CGPoint(x: x, y: y), control1: CGPoint(x: x1, y: y1),
@@ -199,7 +205,7 @@ private extension CGMutablePath {
     }
 }
 
-private extension CGContext {
+extension CGContext {
     func stroke(_ path: CGPath, _ rgb: Int, width: CGFloat) {
         setStrokeColor(color(rgb))
         setLineWidth(width)
@@ -227,9 +233,9 @@ private extension CGContext {
         if let edge { stroke(path, edge, width: width) }
     }
 
-    func paw(_ path: CGPath) {
+    func paw(_ path: CGPath, _ fill: Int) {
         stroke(path, 0xFFFFFF, width: 5.5)
-        paint(path, 0xFFF8E9)
+        paint(path, fill)
         stroke(path, 0x392B31, width: 2.6)
     }
 }

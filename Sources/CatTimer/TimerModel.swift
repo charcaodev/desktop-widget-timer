@@ -6,6 +6,13 @@ import TimerCore
 final class TimerModel: ObservableObject {
     @Published private(set) var countdown: Countdown
     @Published private(set) var seconds = 0
+    @Published var showingSettings = false
+    @Published var animal: Animal {
+        didSet {
+            UserDefaults.standard.set(animal.rawValue, forKey: "animal")
+            onChange?()
+        }
+    }
     @Published var sound: Bool {
         didSet { UserDefaults.standard.set(sound, forKey: "sound") }
     }
@@ -17,6 +24,7 @@ final class TimerModel: ObservableObject {
 
     init() {
         let defaults = UserDefaults.standard
+        animal = defaults.string(forKey: "animal").flatMap(Animal.init(rawValue:)) ?? .cat
         sound = defaults.object(forKey: "sound") as? Bool ?? true
         countdown = defaults.data(forKey: "timer").flatMap {
             try? JSONDecoder().decode(Countdown.self, from: $0)

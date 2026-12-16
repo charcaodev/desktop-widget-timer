@@ -1,11 +1,16 @@
 import AppKit
 
-final class CatView: NSView {
+final class AnimalView: NSView {
     var onClick: (() -> Void)?
     var onDrag: ((_ point: CGPoint, _ offset: CGPoint, _ released: Bool) -> Void)?
-    var showMenu: ((NSEvent) -> Void)?
-    var pose = CatArt.Pose.sitting { didSet { needsDisplay = true } }
-    var mood = CatArt.Mood.awake { didSet { needsDisplay = true } }
+    var animal = Animal.cat {
+        didSet {
+            setAccessibilityLabel("\(animal.name) timer")
+            needsDisplay = true
+        }
+    }
+    var pose = AnimalArt.Pose.sitting { didSet { needsDisplay = true } }
+    var mood = AnimalArt.Mood.awake { didSet { needsDisplay = true } }
 
     private var animation: Timer?
     private var downAt: CGPoint?
@@ -23,7 +28,7 @@ final class CatView: NSView {
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
         setAccessibilityLabel("Cat Timer")
-        setAccessibilityHelp("Click for the timer. Drag to either side to tuck away. Right-click for options.")
+        setAccessibilityHelp("Click for the timer. Drag to either side to tuck away.")
         let timer = Timer(timeInterval: 0.125, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.animate() }
         }
@@ -53,7 +58,7 @@ final class CatView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
         context.clear(bounds)
-        CatArt.draw(in: context, pose: pose, mood: mood, blink: blink, wave: wave)
+        AnimalArt.draw(in: context, animal: animal, pose: pose, mood: mood, blink: blink, wave: wave)
     }
 
     override func accessibilityPerformPress() -> Bool {
@@ -65,8 +70,7 @@ final class CatView: NSView {
     override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
 
     override func mouseDown(with event: NSEvent) {
-        guard let window else { return }
-        if event.modifierFlags.contains(.control) { showMenu?(event); return }
+        guard let window, !event.modifierFlags.contains(.control) else { return }
         let point = window.convertPoint(toScreen: event.locationInWindow)
         downAt = point
         grabOffset = CGPoint(x: point.x - window.frame.midX, y: point.y - window.frame.midY)
@@ -94,6 +98,4 @@ final class CatView: NSView {
         }
         dragging = false
     }
-
-    override func rightMouseDown(with event: NSEvent) { showMenu?(event) }
 }

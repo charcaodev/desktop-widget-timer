@@ -4,9 +4,9 @@ import Foundation
 public struct Placement: Equatable, Codable {
     public enum Side: String, Codable { case left, right }
 
-    public static let catSize = CGSize(width: 114, height: 100)
+    public static let animalSize = CGSize(width: 114, height: 100)
     public static let peekSize = CGSize(width: 42, height: 88)
-    public static let panelSize = CGSize(width: 276, height: 258)
+    public static let panelSize = CGSize(width: 300, height: 266)
     public var center: CGPoint
     public var side: Side?
 
@@ -20,7 +20,7 @@ public struct Placement: Equatable, Codable {
     }
 
     public func frame(in area: CGRect) -> CGRect {
-        let size = side == nil ? Self.catSize : Self.peekSize
+        let size = side == nil ? Self.animalSize : Self.peekSize
         var x = center.x - size.width / 2
         if side == .left { x = area.minX }
         if side == .right { x = area.maxX - size.width }
@@ -29,20 +29,20 @@ public struct Placement: Equatable, Codable {
     }
 
     public func panel(in area: CGRect) -> CGRect {
-        let cat = frame(in: area)
+        let animal = frame(in: area)
         let size = Self.panelSize
         let safe = area.insetBy(dx: 8, dy: 8)
-        let left = cat.minX - size.width - 6
-        let right = cat.maxX + 6
-        let preferLeft = cat.midX > area.midX
+        let left = animal.minX - size.width - 6
+        let right = animal.maxX + 6
+        let preferLeft = animal.midX > area.midX
         let x = preferLeft ? left : right
-        let y = cat.midY - size.height / 2
+        let y = animal.midY - size.height / 2
         return CGRect(origin: CGPoint(x: x, y: y), size: size).fitted(in: safe)
     }
 
-    // Test the unbounded drop point, before clamping the expanded cat on screen.
+    // Test the unbounded drop point, before clamping the expanded animal on screen.
     public static func drop(center: CGPoint, in area: CGRect) -> Self {
-        let threshold = catSize.width / 2 - 9
+        let threshold = animalSize.width / 2 - 9
         let side: Side? = center.x <= area.minX + threshold ? .left :
             (center.x >= area.maxX - threshold ? .right : nil)
         return Self(center: center, side: side).normalized(in: area)
